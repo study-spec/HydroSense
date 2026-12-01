@@ -1,33 +1,34 @@
 
 export type WaterCategory =
-  | "Air Jernih"
-  | "Air Abu-abu"
-  | "Air Keruh"
-  | "Air Coklat";
+  | "Air Bersih"
+  | "Air Agak Keruh"
+  | "Air Kotor";
 
 export type WaterPrediction = {
   category: WaterCategory;
   confidence: number;
 };
 
-// ========================================
-// MODE PENGUJIAN
-// ========================================
-
-// true  = simulasi AI, tanpa internet
+// true  = simulasi AI, tanpa backend
 // false = menggunakan API backend sungguhan
 
 export const USE_MOCK_AI = true;
 
 // Ganti kategori ini untuk mencoba hasil berbeda
 const MOCK_RESULT: WaterPrediction = {
-  category: "Air Jernih",
+  category: "Air Bersih",
   confidence: 94.2,
 };
 
-// ========================================
-// FUNGSI ANALISIS
-// ========================================
+const CATEGORY_MAP: Record<string, WaterCategory> = {
+  air_bersih: "Air Bersih",
+  air_agak_keruh: "Air Agak Keruh",
+  air_kotor: "Air Kotor",
+
+  "Air Bersih": "Air Bersih",
+  "Air Agak Keruh": "Air Agak Keruh",
+  "Air Kotor": "Air Kotor",
+};
 
 export async function analyzeWater(
   imageUri: string
@@ -39,13 +40,13 @@ export async function analyzeWater(
 
   // MODE SIMULASI AI
   if (USE_MOCK_AI) {
-    // Simulasi proses analisis selama 2 detik
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await new Promise((resolve) =>
+      setTimeout(resolve, 2000)
+    );
 
     return MOCK_RESULT;
   }
 
-  // MODE API SUNGGUHAN
   const API_URL = "http://ALAMAT-IP-KOMPUTER:8000";
 
   const formData = new FormData();
@@ -72,17 +73,16 @@ export async function analyzeWater(
 
   const data = await response.json();
 
-  const validCategories: WaterCategory[] = [
-    "Air Jernih",
-    "Air Abu-abu",
-    "Air Keruh",
-    "Air Coklat",
-  ];
+  // Mengubah label model menjadi kategori aplikasi
+  const category = CATEGORY_MAP[String(data.category)];
 
-  if (!validCategories.includes(data.category)) {
-    throw new Error("Kategori hasil AI tidak dikenali.");
+  if (!category) {
+    throw new Error(
+      `Kategori hasil AI tidak dikenali: ${data.category}`
+    );
   }
 
+  // Confidence dari backend diasumsikan 0 sampai 1
   const confidence = Number(data.confidence);
 
   if (
@@ -94,7 +94,7 @@ export async function analyzeWater(
   }
 
   return {
-    category: data.category,
+    category,
     confidence: confidence * 100,
   };
 }
