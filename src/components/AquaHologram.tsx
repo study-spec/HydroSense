@@ -4,7 +4,6 @@ import {
   Animated,
   Easing,
   Image,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -12,24 +11,27 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import * as Speech from "expo-speech";
 
+type WaterCategory =
+  | "Air Bersih"
+  | "Air Agak Keruh"
+  | "Air Kotor";
+
 type AquaHologramProps = {
   message: string;
-  category: string;
+  category: WaterCategory;
   accentColor?: string;
 };
 
-const MASCOTS: Record<string, any> = {
-  "Air Jernih": require("../../assets/images/aqua-jernih.png"),
-  "Air Abu-abu": require("../../assets/images/aqua-abu-abu.png"),
-  "Air Keruh": require("../../assets/images/aqua-keruh.png"),
-  "Air Coklat": require("../../assets/images/aqua-coklat.png"),
+const MASCOTS: Record<WaterCategory, any> = {
+  "Air Bersih": require("../../assets/images/aqua-jernih.png"),
+  "Air Agak Keruh": require("../../assets/images/aqua-abu-abu.png"),
+  "Air Kotor": require("../../assets/images/aqua-coklat.png"),
 };
 
-const CATEGORY_COLORS: Record<string, string> = {
-  "Air Jernih": "#20CFFF",
-  "Air Abu-abu": "#CBD5E1",
-  "Air Keruh": "#FACC15",
-  "Air Coklat": "#D99A55",
+const CATEGORY_COLORS: Record<WaterCategory, string> = {
+  "Air Bersih": "#20CFFF",
+  "Air Agak Keruh": "#CBD5E1",
+  "Air Kotor": "#D99A55",
 };
 
 export default function AquaHologram({
@@ -37,10 +39,14 @@ export default function AquaHologram({
   category,
   accentColor,
 }: AquaHologramProps) {
-  const color = accentColor || CATEGORY_COLORS[category] || "#20CFFF";
+  const color = accentColor || CATEGORY_COLORS[category];
+  const mascot = MASCOTS[category];
 
-  const mascot =
-    MASCOTS[category] || MASCOTS["Air Jernih"];
+  // Ukuran maskot berdasarkan kategori
+  const mascotSize =
+    category === "Air Bersih"
+      ? { width: 200, height: 220 }
+      : { width: 230, height: 250 };
 
   // Animasi kemunculan
   const characterY = useRef(new Animated.Value(90)).current;
@@ -50,10 +56,10 @@ export default function AquaHologram({
   // Animasi melayang
   const floatY = useRef(new Animated.Value(0)).current;
 
-  // Animasi gerakan tubuh kanan-kiri
+  // Gerakan tubuh kanan-kiri
   const sway = useRef(new Animated.Value(0)).current;
 
-  // Animasi kedipan mata
+  // Animasi kedipan
   const blink = useRef(new Animated.Value(0)).current;
 
   // Efek hologram
@@ -77,12 +83,11 @@ export default function AquaHologram({
   };
 
   useEffect(() => {
-    // Reset posisi awal
     characterY.setValue(90);
     characterOpacity.setValue(0);
     characterScale.setValue(0.65);
 
-    // Animasi kemunculan AQUA
+    // Kemunculan AQUA
     const entranceAnimation = Animated.parallel([
       Animated.timing(characterY, {
         toValue: 0,
@@ -129,7 +134,7 @@ export default function AquaHologram({
       ])
     );
 
-    // Gerakan tubuh sedikit ke kanan dan kiri
+    // Gerakan tubuh kanan-kiri
     const swayAnimation = Animated.loop(
       Animated.sequence([
         Animated.timing(sway, {
@@ -153,23 +158,20 @@ export default function AquaHologram({
       ])
     );
 
-    // Kedipan mata berkala
+    // Kedipan mata
     const blinkAnimation = Animated.loop(
       Animated.sequence([
         Animated.delay(2200),
-
         Animated.timing(blink, {
           toValue: 1,
           duration: 90,
           useNativeDriver: true,
         }),
-
         Animated.timing(blink, {
           toValue: 0,
           duration: 130,
           useNativeDriver: true,
         }),
-
         Animated.delay(2800),
       ])
     );
@@ -270,137 +272,127 @@ export default function AquaHologram({
   });
 
   return (
-    <View style={styles.container}>
+    <View className="w-full items-center px-4">
+
       {/* AREA HOLOGRAM */}
-      <View style={styles.hologramArea}>
-        {/* Lingkaran radar luar */}
+      <View className="h-[290px] w-[290px] items-center justify-center overflow-hidden">
+
+        {/* Radar luar */}
         <Animated.View
-          style={[
-            styles.ripple,
-            {
-              borderColor: color,
-              opacity: rippleOpacity,
-              transform: [{ scale: rippleScale }],
-            },
-          ]}
+          className="absolute h-[145px] w-[145px] rounded-full border-2"
+          style={{
+            borderColor: color,
+            opacity: rippleOpacity,
+            transform: [{ scale: rippleScale }],
+          }}
         />
 
-        {/* Lingkaran radar statis */}
+        {/* Radar statis */}
         <View
-          style={[
-            styles.radar,
-            {
-              borderColor: `${color}35`,
-            },
-          ]}
+          className="absolute h-[250px] w-[250px] items-center justify-center rounded-full border"
+          style={{ borderColor: `${color}35` }}
         >
           <View
-            style={[
-              styles.radarMiddle,
-              { borderColor: `${color}50` },
-            ]}
+            className="absolute h-[210px] w-[210px] rounded-full border"
+            style={{ borderColor: `${color}50` }}
           />
 
           <View
-            style={[
-              styles.radarInner,
-              { borderColor: `${color}65` },
-            ]}
+            className="absolute h-[165px] w-[165px] rounded-full border"
+            style={{ borderColor: `${color}65` }}
           />
         </View>
 
-        {/* Cahaya di belakang AQUA */}
+        {/* Cahaya hologram */}
         <Animated.View
-          style={[
-            styles.glow,
-            {
-              backgroundColor: color,
-              opacity: glow,
-            },
-          ]}
+          className="absolute h-[170px] w-[170px] rounded-full"
+          style={{
+            backgroundColor: color,
+            opacity: glow,
+          }}
         />
 
-        {/* Karakter AQUA */}
+        {/* KARAKTER AQUA */}
         <Animated.View
-          style={[
-            styles.characterContainer,
-            {
-              opacity: characterOpacity,
-              transform: [
-                { translateY: characterY },
-                { translateY: floatY },
-                { scale: characterScale },
-                { rotate },
-              ],
-            },
-          ]}
+          className="z-10 h-[250px] w-[230px] items-center justify-center"
+          style={{
+            opacity: characterOpacity,
+            transform: [
+              { translateY: characterY },
+              { translateY: floatY },
+              { scale: characterScale },
+              { rotate },
+            ],
+          }}
         >
           <Image
             source={mascot}
-            style={styles.mascot}
+            style={{
+              width: mascotSize.width,
+              height: mascotSize.height,
+            }}
             resizeMode="contain"
           />
 
-          {/* Kedipan visual.
-              Sesuaikan posisi jika belum tepat menutupi mata maskot. */}
+          {/* Efek kedipan */}
           <Animated.View
             pointerEvents="none"
-            style={[
-              styles.blinkOverlay,
-              {
-                backgroundColor: color,
-                opacity: blinkOpacity,
-              },
-            ]}
+            className="absolute left-[42%] top-[44%] z-20 h-[7px] w-[38px] rounded-full"
+            style={{
+              backgroundColor: color,
+              opacity: blinkOpacity,
+            }}
           />
         </Animated.View>
 
-        {/* Garis pemindai hologram */}
+        {/* Garis pemindai */}
         <Animated.View
           pointerEvents="none"
-          style={[
-            styles.scanLine,
-            {
-              backgroundColor: color,
-              shadowColor: color,
-              transform: [{ translateY: scanY }],
-            },
-          ]}
+          className="absolute z-20 h-[2px] w-[230px]"
+          style={{
+            backgroundColor: color,
+            shadowColor: color,
+            shadowOpacity: 0.9,
+            shadowRadius: 8,
+            elevation: 5,
+            opacity: 0.65,
+            transform: [{ translateY: scanY }],
+          }}
         />
       </View>
 
       {/* STATUS SISTEM */}
-      <View style={styles.statusContainer}>
+      <View className="mb-4 mt-1 flex-row items-center justify-center">
         <View
-          style={[
-            styles.statusDot,
-            { backgroundColor: color },
-          ]}
+          className="mr-2 h-[7px] w-[7px] rounded-full"
+          style={{ backgroundColor: color }}
         />
 
-        <Text style={[styles.statusText, { color }]}>
+        <Text
+          className="text-[11px] font-extrabold tracking-[2px]"
+          style={{ color }}
+        >
           AQUA SYSTEM ONLINE
         </Text>
       </View>
 
       {/* KOTAK PENJELASAN */}
       <View
-        style={[
-          styles.messageCard,
-          {
-            borderColor: `${color}65`,
-          },
-        ]}
+        className="w-full rounded-[18px] border bg-[#0A192D]/95 p-4"
+        style={{ borderColor: `${color}65` }}
       >
-        <View style={styles.messageHeader}>
-          <View style={styles.messageTitleContainer}>
+        <View className="mb-3 flex-row items-center justify-between">
+          <View className="flex-row items-center gap-2">
             <Ionicons
               name="water"
               size={18}
               color={color}
             />
 
-            <Text style={[styles.messageTitle, { color }]}>
+            <Text
+              className="text-xs font-extrabold tracking-[1.5px]"
+              style={{ color }}
+            >
               AQUA ANALYSIS
             </Text>
           </View>
@@ -408,10 +400,8 @@ export default function AquaHologram({
           <TouchableOpacity
             onPress={speakAqua}
             activeOpacity={0.7}
-            style={[
-              styles.soundButton,
-              { backgroundColor: `${color}20` },
-            ]}
+            className="h-[38px] w-[38px] items-center justify-center rounded-xl"
+            style={{ backgroundColor: `${color}20` }}
           >
             <Ionicons
               name="volume-high"
@@ -421,175 +411,16 @@ export default function AquaHologram({
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.messageText}>
+        {/* Pesan AQUA */}
+        <Text className="text-[13px] leading-[21px] text-slate-200">
           {message}
         </Text>
 
-        <Text style={styles.categoryText}>
+        {/* Kategori */}
+        <Text className="mt-3 text-[11px] font-semibold text-slate-400">
           Kategori terdeteksi: {category}
         </Text>
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    width: "100%",
-    alignItems: "center",
-    paddingHorizontal: 16,
-  },
-
-  hologramArea: {
-    width: 290,
-    height: 290,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-
-  radar: {
-    position: "absolute",
-    width: 250,
-    height: 250,
-    borderWidth: 1,
-    borderRadius: 125,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  radarMiddle: {
-    position: "absolute",
-    width: 210,
-    height: 210,
-    borderWidth: 1,
-    borderRadius: 105,
-  },
-
-  radarInner: {
-    position: "absolute",
-    width: 165,
-    height: 165,
-    borderWidth: 1,
-    borderRadius: 83,
-  },
-
-  ripple: {
-    position: "absolute",
-    width: 145,
-    height: 145,
-    borderWidth: 2,
-    borderRadius: 73,
-  },
-
-  glow: {
-    position: "absolute",
-    width: 170,
-    height: 170,
-    borderRadius: 100,
-    opacity: 0.3,
-  },
-
-  characterContainer: {
-    width: 230,
-    height: 250,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 2,
-  },
-
-  mascot: {
-    width: 230,
-    height: 250,
-  },
-
-  blinkOverlay: {
-    position: "absolute",
-    top: "44%",
-    left: "42%",
-    width: 38,
-    height: 7,
-    borderRadius: 10,
-    zIndex: 3,
-  },
-
-  scanLine: {
-    position: "absolute",
-    width: 230,
-    height: 2,
-    opacity: 0.65,
-    zIndex: 4,
-    shadowOpacity: 0.9,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-
-  statusContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 4,
-    marginBottom: 16,
-  },
-
-  statusDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 5,
-    marginRight: 8,
-  },
-
-  statusText: {
-    fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 2,
-  },
-
-  messageCard: {
-    width: "100%",
-    backgroundColor: "rgba(10, 25, 45, 0.94)",
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 16,
-  },
-
-  messageHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-
-  messageTitleContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-
-  messageTitle: {
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 1.5,
-  },
-
-  soundButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  messageText: {
-    color: "#E2E8F0",
-    fontSize: 13,
-    lineHeight: 21,
-  },
-
-  categoryText: {
-    color: "#94A3B8",
-    fontSize: 11,
-    marginTop: 12,
-    fontWeight: "600",
-  },
-});

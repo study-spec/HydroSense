@@ -12,57 +12,39 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import AquaHologram from "../components/AquaHologram";
 
-// ========================================
-// DATA KATEGORI AIR
-// ========================================
-
 const WATER_CATEGORIES = {
-  "Air Jernih": {
+  "Air Bersih": {
     color: "#20CFFF",
     message:
-      "Halo! Aku AQUA. Sampel air ini teridentifikasi sebagai air jernih berdasarkan tampilan visualnya. Tetap lakukan pengujian lanjutan untuk memastikan kualitas air, ya!",
+      "Halo! Aku AQUA. Sampel air ini teridentifikasi sebagai Air Bersih berdasarkan tampilan visualnya. Namun, tetap lakukan pengujian lanjutan untuk memastikan kualitas air, ya!",
     description:
-      "Air terlihat jernih dan memiliki sedikit partikel yang tampak secara visual.",
+      "Air terlihat jernih dengan sedikit partikel yang tampak secara visual.",
     recommendation:
-      "Lakukan pemeriksaan lanjutan untuk memastikan kualitas air.",
+      "Lakukan pemeriksaan kualitas lanjutan untuk memastikan kondisi air sebelum digunakan.",
   },
 
-  "Air Abu-abu": {
+  "Air Agak Keruh": {
     color: "#CBD5E1",
     message:
-      "Halo! Aku AQUA. Hmm, sampel air ini terlihat berwarna abu-abu. Ada kemungkinan terdapat partikel atau material yang memengaruhi tampilannya.",
+      "Halo! Aku AQUA. Sampel air ini teridentifikasi sebagai Air Agak Keruh. Hmm, terlihat ada sedikit kekeruhan atau partikel yang memengaruhi tampilannya.",
     description:
-      "Air menunjukkan warna abu-abu yang dapat berkaitan dengan material tersuspensi.",
+      "Air menunjukkan tampilan agak keruh yang dapat berkaitan dengan partikel tersuspensi.",
     recommendation:
-      "Periksa sumber air dan lakukan pengujian kualitas lebih lanjut.",
+      "Periksa sumber air dan lakukan pengujian kualitas lebih lanjut sebelum digunakan.",
   },
 
-  "Air Keruh": {
-    color: "#FACC15",
-    message:
-      "Halo! Aku AQUA. Sepertinya air ini cukup keruh. Tampilan ini bisa berkaitan dengan adanya partikel seperti tanah atau lumpur.",
-    description:
-      "Air terlihat keruh dan memiliki tingkat kejernihan visual yang rendah.",
-    recommendation:
-      "Hindari menentukan keamanan air hanya dari tampilannya. Lakukan pengujian lanjutan.",
-  },
-
-  "Air Coklat": {
+  "Air Kotor": {
     color: "#D99A55",
     message:
-      "Halo! Aku AQUA. Wah, sampel air ini terlihat kecokelatan. Kondisi ini dapat berkaitan dengan tanah, lumpur, atau material lainnya.",
+      "Halo! Aku AQUA. Sampel air ini teridentifikasi sebagai Air Kotor. Tampilan air menunjukkan kondisi yang lebih keruh atau memiliki perubahan warna.",
     description:
-      "Air menunjukkan warna kecokelatan yang mungkin berkaitan dengan material terlarut atau tersuspensi.",
+      "Air menunjukkan tampilan keruh atau perubahan warna berdasarkan karakteristik visual dataset.",
     recommendation:
-      "Periksa sumber air dan lakukan pengujian kualitas sebelum digunakan.",
+      "Hindari menggunakan air hanya berdasarkan penilaian visual ini. Lakukan pengujian kualitas lebih lanjut.",
   },
 } as const;
 
 type WaterCategory = keyof typeof WATER_CATEGORIES;
-
-// ========================================
-// HELPER PARAMETER
-// ========================================
 
 function getParamValue(
   value: string | string[] | undefined
@@ -74,14 +56,9 @@ function getParamValue(
   return value ?? "";
 }
 
-// ========================================
-// HALAMAN ANALISIS
-// ========================================
-
 export default function AnalysisScreen() {
   const [showAqua, setShowAqua] = useState(false);
 
-  // Mengambil data dari Scanner
   const params = useLocalSearchParams<{
     imageUri?: string | string[];
     category?: string | string[];
@@ -130,7 +107,7 @@ export default function AnalysisScreen() {
   const category = categoryParam as WaterCategory;
   const result = WATER_CATEGORIES[category];
 
-  // Confidence dari API sudah dalam bentuk persen
+  // Confidence dari API dalam bentuk persen
   const parsedConfidence = Number(confidenceParam);
 
   const confidence =
