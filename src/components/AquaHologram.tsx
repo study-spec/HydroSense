@@ -1,5 +1,5 @@
 
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   Animated,
   Easing,
@@ -13,7 +13,7 @@ import * as Speech from "expo-speech";
 
 type WaterCategory =
   | "Air Bersih"
-  | "Air Agak Keruh"
+  | "Air Agak Kotor"
   | "Air Kotor";
 
 type AquaHologramProps = {
@@ -24,13 +24,13 @@ type AquaHologramProps = {
 
 const MASCOTS: Record<WaterCategory, any> = {
   "Air Bersih": require("../../assets/images/aqua-jernih.png"),
-  "Air Agak Keruh": require("../../assets/images/aqua-abu-abu.png"),
+  "Air Agak Kotor": require("../../assets/images/aqua-abu-abu.png"),
   "Air Kotor": require("../../assets/images/aqua-coklat.png"),
 };
 
 const CATEGORY_COLORS: Record<WaterCategory, string> = {
   "Air Bersih": "#20CFFF",
-  "Air Agak Keruh": "#CBD5E1",
+  "Air Agak Kotor": "#CBD5E1",
   "Air Kotor": "#D99A55",
 };
 
@@ -49,26 +49,26 @@ export default function AquaHologram({
       : { width: 230, height: 250 };
 
   // Animasi kemunculan
-  const characterY = useRef(new Animated.Value(90)).current;
-  const characterOpacity = useRef(new Animated.Value(0)).current;
-  const characterScale = useRef(new Animated.Value(0.65)).current;
+  const [characterY] = useState(() => new Animated.Value(90));
+  const [characterOpacity] = useState(() => new Animated.Value(0));
+  const [characterScale] = useState(() => new Animated.Value(0.65));
 
   // Animasi melayang
-  const floatY = useRef(new Animated.Value(0)).current;
+  const [floatY] = useState(() => new Animated.Value(0));
 
   // Gerakan tubuh kanan-kiri
-  const sway = useRef(new Animated.Value(0)).current;
+  const [sway] = useState(() => new Animated.Value(0));
 
   // Animasi kedipan
-  const blink = useRef(new Animated.Value(0)).current;
+  const [blink] = useState(() => new Animated.Value(0));
 
   // Efek hologram
-  const glow = useRef(new Animated.Value(0.35)).current;
-  const rippleScale = useRef(new Animated.Value(0.5)).current;
-  const rippleOpacity = useRef(new Animated.Value(0.8)).current;
-  const scanY = useRef(new Animated.Value(-120)).current;
+  const [glow] = useState(() => new Animated.Value(0.35));
+  const [rippleScale] = useState(() => new Animated.Value(0.5));
+  const [rippleOpacity] = useState(() => new Animated.Value(0.8));
+  const [scanY] = useState(() => new Animated.Value(-120));
 
-  const speakAqua = async () => {
+  const speakAqua = useCallback(async () => {
     try {
       await Speech.stop();
 
@@ -80,7 +80,7 @@ export default function AquaHologram({
     } catch (error) {
       console.log("AQUA speech error:", error);
     }
-  };
+  }, [message]);
 
   useEffect(() => {
     characterY.setValue(90);
@@ -259,7 +259,21 @@ export default function AquaHologram({
 
       Speech.stop();
     };
-  }, [message, category]);
+  }, [
+    blink,
+    category,
+    characterOpacity,
+    characterScale,
+    characterY,
+    floatY,
+    glow,
+    message,
+    rippleOpacity,
+    rippleScale,
+    scanY,
+    speakAqua,
+    sway,
+  ]);
 
   const rotate = sway.interpolate({
     inputRange: [-1, 0, 1],

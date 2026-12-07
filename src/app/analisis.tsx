@@ -1,6 +1,6 @@
 
-import { useLocalSearchParams, router } from "expo-router";
-import { useState } from "react";
+import { useLocalSearchParams, router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import {
   Image,
   ScrollView,
@@ -11,6 +11,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import AquaHologram from "../components/AquaHologram";
+
+import { getLatestScanImageUri } from "../services/scanSession";
 
 const WATER_CATEGORIES = {
   "Air Bersih": {
@@ -23,10 +25,10 @@ const WATER_CATEGORIES = {
       "Lakukan pemeriksaan kualitas lanjutan untuk memastikan kondisi air sebelum digunakan.",
   },
 
-  "Air Agak Keruh": {
+  "Air Agak Kotor": {
     color: "#CBD5E1",
     message:
-      "Halo! Aku AQUA. Sampel air ini teridentifikasi sebagai Air Agak Keruh. Hmm, terlihat ada sedikit kekeruhan atau partikel yang memengaruhi tampilannya.",
+      "Halo! Aku AQUA. Sampel air ini teridentifikasi sebagai Air Agak Kotor. Hmm, terlihat ada sedikit kekeruhan atau partikel yang memengaruhi tampilannya.",
     description:
       "Air menunjukkan tampilan agak keruh yang dapat berkaitan dengan partikel tersuspensi.",
     recommendation:
@@ -58,18 +60,31 @@ function getParamValue(
 
 export default function AnalysisScreen() {
   const [showAqua, setShowAqua] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<string | null>(
+    () => getLatestScanImageUri()
+  );
+  const [imageError, setImageError] = useState(false);
 
   const params = useLocalSearchParams<{
-    imageUri?: string | string[];
     category?: string | string[];
     confidence?: string | string[];
   }>();
 
-  const selectedImage = getParamValue(params.imageUri);
+  // Ambil ulang foto ketika halaman Analisis aktif
+  useFocusEffect(
+    useCallback(() => {
+      const savedImage = getLatestScanImageUri();
+
+      console.log("FOTO DARI SCAN SESSION:", savedImage);
+
+      setSelectedImage(savedImage);
+      setImageError(false);
+    }, [])
+  );
+
   const categoryParam = getParamValue(params.category);
   const confidenceParam = getParamValue(params.confidence);
 
-  // Validasi kategori dari API
   const isValidCategory = Object.prototype.hasOwnProperty.call(
     WATER_CATEGORIES,
     categoryParam
@@ -107,7 +122,6 @@ export default function AnalysisScreen() {
   const category = categoryParam as WaterCategory;
   const result = WATER_CATEGORIES[category];
 
-  // Confidence dari API dalam bentuk persen
   const parsedConfidence = Number(confidenceParam);
 
   const confidence =
@@ -118,7 +132,6 @@ export default function AnalysisScreen() {
       : null;
 
   const categoryColor = result.color;
-  const aquaMessage = result.message;
 
   return (
     <SafeAreaView className="flex-1 bg-[#071824]">
@@ -156,26 +169,56 @@ export default function AnalysisScreen() {
           </View>
         </View>
 
-        {/* PREVIEW GAMBAR */}
-        <View className="h-40 items-center justify-center overflow-hidden rounded-2xl bg-[#183C4D]">
-          {selectedImage ? (
+        {/* FOTO SAMPEL */}
+        <View className="h-56 w-full overflow-hidden rounded-2xl border border-cyan-400/20 bg-[#183C4D]">
+          {selectedImage && !imageError ? (
             <Image
+              key={selectedImage}
               source={{ uri: selectedImage }}
-              className="h-full w-full"
-              resizeMode="cover"
+              style={{
+                width: "100%",
+                height: "100%",
+              }}
+              resizeMode="contain"
+              onLoad={() => {
+                console.log("FOTO ANALISIS BERHASIL DIMUAT");
+                setImageError(false);
+              }}
+              onError={(event) => {
+                console.log(
+                  "FOTO ANALISIS GAGAL:",
+                  event.nativeEvent.error
+                );
+                setImageError(true);
+              }}
             />
           ) : (
-            <>
+            <View className="flex-1 items-center justify-center px-5">
               <Ionicons
-                name="water-outline"
-                size={70}
-                color="#B6DCE8"
+                name="image-outline"
+                size={55}
+                color="#8BAFBD"
               />
 
-              <Text className="mt-2 text-xs text-slate-400">
-                Belum ada gambar sampel
+              <Text className="mt-3 text-center text-sm font-semibold text-slate-300">
+                {imageError
+                  ? "Foto tidak dapat ditampilkan"
+                  : "Foto sampel tidak tersedia"}
               </Text>
-            </>
+
+              <Text className="mt-1 text-center text-xs text-slate-400">
+                Silakan ambil gambar kembali melalui Scanner.
+              </Text>
+
+              <TouchableOpacity
+                onPress={() => router.replace("/scanner")}
+                className="mt-4 rounded-xl bg-cyan-500 px-5 py-3"
+              >
+                <Text className="font-bold text-[#071824]">
+                  Buka Scanner
+                </Text>
+              </TouchableOpacity>
+            </View>
           )}
         </View>
 
@@ -301,7 +344,7 @@ export default function AnalysisScreen() {
             </Text>
 
             <AquaHologram
-              message={aquaMessage}
+              message={result.message}
               category={category}
               accentColor={categoryColor}
             />

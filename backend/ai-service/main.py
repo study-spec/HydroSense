@@ -17,7 +17,7 @@ CLASS_NAMES = [
 ]
 
 CATEGORY_LABELS = {
-    "air_agak_keruh": "Air Agak Keruh",
+    "air_agak_keruh": "Air Agak Kotor",
     "air_bersih": "Air Bersih",
     "air_kotor": "Air Kotor",
 }

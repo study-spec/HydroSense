@@ -5,32 +5,27 @@ import {
   ScrollView,
   TouchableOpacity,
 } from "react-native";
+import { router } from "expo-router";
 
 import { Ionicons } from "@expo/vector-icons";
 import AquaMascot from "../components/AquaMascot";
 
 const categories = [
   {
-    name: "Air Jernih",
-    description: "Tampilan air bening",
+    name: "Air Bersih",
+    description: "Tampilan air bersih",
     icon: "water-outline",
     color: "bg-sky-100",
   },
   {
-    name: "Air Keruh",
-    description: "Tampilan air tidak bening",
+    name: "Air Agak Kotor",
+    description: "Tampilan air agak kotor",
     icon: "cloud-outline",
     color: "bg-yellow-100",
   },
   {
-    name: "Air Abu-abu",
-    description: "Tampilan air keabu-abuan",
-    icon: "cloud",
-    color: "bg-gray-200",
-  },
-  {
-    name: "Air Coklat",
-    description: "Tampilan air kecoklatan",
+    name: "Air Kotor",
+    description: "Tampilan air kotor",
     icon: "water",
     color: "bg-orange-100",
   },
@@ -62,14 +57,6 @@ export default function HomeScreen() {
               </Text>
             </View>
           </View>
-
-          <TouchableOpacity className="w-10 h-10 bg-white rounded-full items-center justify-center">
-            <Ionicons
-              name="notifications-outline"
-              size={22}
-              color="#193B4C"
-            />
-          </TouchableOpacity>
 
         </View>
 
@@ -107,7 +94,7 @@ export default function HomeScreen() {
 
           <TouchableOpacity
             className="mt-5 bg-white rounded-xl py-3 flex-row items-center justify-center"
-            onPress={() => console.log("Open Scanner")}
+            onPress={() => router.navigate("/scanner")}
           >
             <Ionicons
               name="camera-outline"
@@ -131,7 +118,7 @@ export default function HomeScreen() {
             </Text>
 
             <Text className="text-xs text-[#079CC3] font-semibold">
-              4 Categories
+              3 Categories
             </Text>
           </View>
 

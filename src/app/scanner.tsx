@@ -1,3 +1,4 @@
+
 import React, { useRef, useState } from "react";
 import {
   View,
@@ -13,17 +14,42 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 
 import { analyzeWater } from "../services/waterAPI";
+import { setLatestScanImageUri } from "../services/scanSession";
 
 export default function ScannerScreen() {
   const cameraRef = useRef<CameraView | null>(null);
 
   const [permission, requestPermission] = useCameraPermissions();
+
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  // Mengambil foto menggunakan kamera
+  // Pesan error yang mudah dipahami pengguna
+  const getFriendlyError = (error: unknown) => {
+    const message =
+      error instanceof Error ? error.message.toLowerCase() : "";
+
+    if (
+      message.includes("formdatapart") ||
+      message.includes("network request failed")
+    ) {
+      return "Foto belum berhasil dikirim. Periksa koneksi internet dan coba kembali.";
+    }
+
+    if (message.includes("timeout")) {
+      return "Koneksi terlalu lama. Silakan coba lagi.";
+    }
+
+    if (message.includes("camera")) {
+      return "Kamera mengalami kendala. Silakan buka kamera kembali.";
+    }
+
+    return "Ups! Terjadi kendala saat memproses foto. Silakan coba kembali.";
+  };
+
+  // Mengambil foto
   const takePicture = async () => {
     if (!cameraRef.current || !cameraReady || loading) return;
 
@@ -41,7 +67,7 @@ export default function ScannerScreen() {
       }
     } catch (error) {
       console.log("Camera error:", error);
-      setErrorMessage("Gagal mengambil foto. Coba lagi.");
+      setErrorMessage(getFriendlyError(error));
     } finally {
       setLoading(false);
     }
@@ -66,11 +92,11 @@ export default function ScannerScreen() {
       }
     } catch (error) {
       console.log("Gallery error:", error);
-      setErrorMessage("Gagal membuka galeri.");
+      setErrorMessage(getFriendlyError(error));
     }
   };
 
-  // Mengirim gambar ke API dan membuka halaman analisis
+  // Analisis gambar
   const analyzeImage = async () => {
     if (!imageUri || loading) return;
 
@@ -78,30 +104,31 @@ export default function ScannerScreen() {
       setLoading(true);
       setErrorMessage("");
 
+      console.log("FOTO DARI SCANNER:", imageUri);
+
       const prediction = await analyzeWater(imageUri);
+
+      // Simpan URI foto sebelum berpindah halaman
+      setLatestScanImageUri(imageUri);
+
+      console.log("FOTO TERSIMPAN:", imageUri);
 
       router.push({
         pathname: "/analisis",
         params: {
-          imageUri,
           category: prediction.category,
           confidence: String(prediction.confidence),
         },
       });
     } catch (error) {
       console.log("Analysis error:", error);
-
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Terjadi kesalahan saat menganalisis gambar."
-      );
+      setErrorMessage(getFriendlyError(error));
     } finally {
       setLoading(false);
     }
   };
 
-  // Meminta izin kamera
+  // Loading permission
   if (!permission) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-[#071824]">
@@ -110,6 +137,7 @@ export default function ScannerScreen() {
     );
   }
 
+  // Permission kamera belum diberikan
   if (!permission.granted) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-[#071824] px-6">
@@ -138,7 +166,7 @@ export default function ScannerScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-[#071824]">
-      {/* Header */}
+      {/* HEADER */}
       <View className="flex-row items-center justify-between px-5 py-4">
         <View>
           <Text className="text-2xl font-extrabold text-white">
@@ -155,7 +183,7 @@ export default function ScannerScreen() {
         </View>
       </View>
 
-      {/* Area kamera / preview */}
+      {/* CAMERA / IMAGE PREVIEW */}
       <View className="mx-5 mt-3 flex-1 overflow-hidden rounded-3xl border border-cyan-400/20 bg-[#102B3B]">
         {imageUri ? (
           <Image
@@ -172,7 +200,6 @@ export default function ScannerScreen() {
           />
         )}
 
-        {/* Label kamera */}
         {!imageUri && (
           <View className="absolute left-4 top-4 rounded-full bg-black/50 px-4 py-2">
             <Text className="text-xs font-semibold text-cyan-300">
@@ -189,13 +216,14 @@ export default function ScannerScreen() {
           </View>
         )}
 
-        {/* Overlay ketika analisis berlangsung */}
         {loading && imageUri && (
           <View className="absolute inset-0 items-center justify-center bg-black/60">
             <ActivityIndicator size="large" color="#20CFFF" />
+
             <Text className="mt-4 font-bold text-white">
               Sedang menganalisis sampel air...
             </Text>
+
             <Text className="mt-2 text-xs text-slate-300">
               Mohon tunggu sebentar
             </Text>
@@ -203,7 +231,7 @@ export default function ScannerScreen() {
         )}
       </View>
 
-      {/* Petunjuk */}
+      {/* PETUNJUK */}
       <View className="px-6 pt-5">
         <Text className="text-center text-sm text-slate-300">
           {imageUri
@@ -218,20 +246,21 @@ export default function ScannerScreen() {
         )}
       </View>
 
-      {/* Tombol kontrol */}
+      {/* TOMBOL KONTROL */}
       <View className="px-5 pb-6 pt-5">
         {imageUri ? (
           <View className="flex-row gap-3">
             <TouchableOpacity
               onPress={() => {
-                setCameraReady(false);
                 setImageUri(null);
+                setCameraReady(false);
                 setErrorMessage("");
               }}
               disabled={loading}
               className="flex-1 flex-row items-center justify-center rounded-2xl border border-white/15 py-4"
             >
               <Ionicons name="refresh" size={19} color="#FFFFFF" />
+
               <Text className="ml-2 font-bold text-white">
                 Ulangi
               </Text>
@@ -246,7 +275,12 @@ export default function ScannerScreen() {
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
                 <>
-                  <Ionicons name="analytics" size={19} color="#FFFFFF" />
+                  <Ionicons
+                    name="analytics"
+                    size={19}
+                    color="#FFFFFF"
+                  />
+
                   <Text className="ml-2 font-bold text-white">
                     Analisis
                   </Text>
@@ -261,7 +295,11 @@ export default function ScannerScreen() {
               disabled={loading}
               className="h-14 w-14 items-center justify-center rounded-full border border-cyan-400/40 bg-cyan-400/10"
             >
-              <Ionicons name="images-outline" size={25} color="#20CFFF" />
+              <Ionicons
+                name="images-outline"
+                size={25}
+                color="#20CFFF"
+              />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -272,12 +310,20 @@ export default function ScannerScreen() {
               {loading ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Ionicons name="camera" size={34} color="#FFFFFF" />
+                <Ionicons
+                  name="camera"
+                  size={34}
+                  color="#FFFFFF"
+                />
               )}
             </TouchableOpacity>
 
             <View className="h-14 w-14 items-center justify-center">
-              <Ionicons name="water-outline" size={27} color="#20CFFF" />
+              <Ionicons
+                name="water-outline"
+                size={27}
+                color="#20CFFF"
+              />
             </View>
           </View>
         )}
