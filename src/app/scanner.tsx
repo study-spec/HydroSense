@@ -15,6 +15,7 @@ import { router } from "expo-router";
 
 import { analyzeWater } from "../services/waterAPI";
 import { setLatestScanImageUri } from "../services/scanSession";
+import { saveScanHistory } from "../services/scanHistory";
 
 export default function ScannerScreen() {
   const cameraRef = useRef<CameraView | null>(null);
@@ -44,6 +45,14 @@ export default function ScannerScreen() {
 
     if (message.includes("camera")) {
       return "Kamera mengalami kendala. Silakan buka kamera kembali.";
+    }
+
+    if (message.includes("confidence")) {
+      return "Gambar belum cukup dikenali sebagai sampel air (confidence di bawah 45%).";
+    }
+
+    if (error instanceof Error && error.message) {
+      return `Kendala: ${error.message}`;
     }
 
     return "Ups! Terjadi kendala saat memproses foto. Silakan coba kembali.";
@@ -108,16 +117,25 @@ export default function ScannerScreen() {
 
       const prediction = await analyzeWater(imageUri);
 
-      // Simpan URI foto sebelum berpindah halaman
-      setLatestScanImageUri(imageUri);
+      const saved = await saveScanHistory({
+        category: prediction.category,
+        confidence: prediction.confidence,
+        probabilities: prediction.probabilities,
+        imageUri,
+      });
 
-      console.log("FOTO TERSIMPAN:", imageUri);
+      // Simpan URI foto sebelum berpindah halaman
+      setLatestScanImageUri(saved.imageUri);
+
+      console.log("FOTO TERSIMPAN:", saved.imageUri);
 
       router.push({
         pathname: "/analisis",
         params: {
           category: prediction.category,
           confidence: String(prediction.confidence),
+          probabilities: JSON.stringify(prediction.probabilities),
+          imageUri: saved.imageUri,
         },
       });
     } catch (error) {
@@ -194,7 +212,7 @@ export default function ScannerScreen() {
         ) : (
           <CameraView
             ref={cameraRef}
-            className="flex-1"
+            style={{ flex: 1, width: "100%", height: "100%" }}
             facing="back"
             onCameraReady={() => setCameraReady(true)}
           />

@@ -68,22 +68,27 @@ export default function AnalysisScreen() {
   const params = useLocalSearchParams<{
     category?: string | string[];
     confidence?: string | string[];
+    probabilities?: string | string[];
+    imageUri?: string | string[];
   }>();
+
+  const imageUriParam = getParamValue(params.imageUri);
 
   // Ambil ulang foto ketika halaman Analisis aktif
   useFocusEffect(
     useCallback(() => {
-      const savedImage = getLatestScanImageUri();
+      const savedImage = imageUriParam || getLatestScanImageUri();
 
       console.log("FOTO DARI SCAN SESSION:", savedImage);
 
       setSelectedImage(savedImage);
       setImageError(false);
-    }, [])
+    }, [imageUriParam])
   );
 
   const categoryParam = getParamValue(params.category);
   const confidenceParam = getParamValue(params.confidence);
+  const probabilitiesParam = getParamValue(params.probabilities);
 
   const isValidCategory = Object.prototype.hasOwnProperty.call(
     WATER_CATEGORIES,
@@ -131,10 +136,51 @@ export default function AnalysisScreen() {
       ? parsedConfidence
       : null;
 
+  let parsedProbabilities: Partial<Record<WaterCategory, number>> | null = null;
+  if (probabilitiesParam) {
+    try {
+      const obj = JSON.parse(probabilitiesParam);
+      if (obj && typeof obj === "object") {
+        parsedProbabilities = obj;
+      }
+    } catch {
+      parsedProbabilities = null;
+    }
+  }
+
+  const probabilityRows: {
+    key: WaterCategory;
+    label: string;
+    value: number;
+    color: string;
+  }[] = [
+    {
+      key: "Air Bersih",
+      label: "Air Bersih",
+      value: parsedProbabilities?.["Air Bersih"] ?? (category === "Air Bersih" && confidence !== null ? confidence : 0),
+      color: WATER_CATEGORIES["Air Bersih"].color,
+    },
+    {
+      key: "Air Agak Kotor",
+      label: "Air Agak Kotor / Keruh",
+      value: parsedProbabilities?.["Air Agak Kotor"] ?? (category === "Air Agak Kotor" && confidence !== null ? confidence : 0),
+      color: WATER_CATEGORIES["Air Agak Kotor"].color,
+    },
+    {
+      key: "Air Kotor",
+      label: "Air Kotor",
+      value: parsedProbabilities?.["Air Kotor"] ?? (category === "Air Kotor" && confidence !== null ? confidence : 0),
+      color: WATER_CATEGORIES["Air Kotor"].color,
+    },
+  ];
+
   const categoryColor = result.color;
 
   return (
-    <SafeAreaView className="flex-1 bg-[#071824]">
+    <SafeAreaView
+      edges={["top", "left", "right"]}
+      className="flex-1 bg-[#071824]"
+    >
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
@@ -222,11 +268,56 @@ export default function AnalysisScreen() {
           )}
         </View>
 
-        {/* HASIL KLASIFIKASI */}
+        {/* RINCIAN PERSENTASE TIAP KATEGORI */}
         <View className="mt-5 rounded-3xl border border-white/10 bg-[#102B3B] p-5">
+          <Text className="text-sm font-bold text-white">
+            Rincian Persentase Analisis
+          </Text>
+          <Text className="mt-1 text-xs text-slate-400">
+            Distribusi probabilitas model untuk ketiga kelas air
+          </Text>
+
+          <View className="mt-4 gap-3">
+            {probabilityRows.map((row) => {
+              const clamped = Math.max(0, Math.min(100, row.value));
+              const isWinner = row.key === category;
+              return (
+                <View key={row.key}>
+                  <View className="flex-row items-center justify-between">
+                    <Text
+                      className={`text-xs ${
+                        isWinner ? "font-bold text-white" : "font-medium text-slate-300"
+                      }`}
+                    >
+                      {row.label}
+                    </Text>
+                    <Text
+                      style={{ color: isWinner ? row.color : "#CBD5E1" }}
+                      className="text-xs font-bold"
+                    >
+                      {clamped.toFixed(1)}%
+                    </Text>
+                  </View>
+                  <View className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-700">
+                    <View
+                      style={{
+                        width: `${clamped}%`,
+                        backgroundColor: row.color,
+                      }}
+                      className="h-full rounded-full"
+                    />
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* KESIMPULAN HASIL KLASIFIKASI (PERSENTASE TERTINGGI) */}
+        <View className="mt-4 rounded-3xl border border-white/10 bg-[#102B3B] p-5">
           <View className="flex-row items-center justify-between">
             <Text className="text-sm text-slate-400">
-              Kategori terdeteksi
+              Hasil Analisis (Persentase Tertinggi)
             </Text>
 
             <Ionicons
@@ -246,7 +337,7 @@ export default function AnalysisScreen() {
           {/* CONFIDENCE */}
           <View className="mt-4 flex-row items-center justify-between">
             <Text className="text-sm text-slate-400">
-              Confidence model
+              Confidence tertinggi
             </Text>
 
             <Text className="font-bold text-white">
@@ -380,6 +471,27 @@ export default function AnalysisScreen() {
             pH, tingkat kekeruhan terukur, maupun kelayakan air
             untuk diminum.
           </Text>
+        </View>
+
+        {/* TOMBOL NAVIGASI */}
+        <View className="mt-6 flex-row gap-3 pb-4">
+          <TouchableOpacity
+            onPress={() => router.replace("/scanner")}
+            activeOpacity={0.85}
+            className="flex-1 flex-row items-center justify-center rounded-2xl bg-cyan-500 py-4"
+          >
+            <Ionicons name="camera" size={19} color="#FFFFFF" />
+            <Text className="ml-2 font-bold text-white">Scan Ulang</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => router.replace("/")}
+            activeOpacity={0.85}
+            className="flex-1 flex-row items-center justify-center rounded-2xl border border-white/15 bg-[#102B3B] py-4"
+          >
+            <Ionicons name="home-outline" size={19} color="#FFFFFF" />
+            <Text className="ml-2 font-bold text-white">Ke Dashboard</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>

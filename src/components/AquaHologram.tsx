@@ -1,5 +1,5 @@
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
   Easing,
@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import * as Speech from "expo-speech";
+import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 
 type WaterCategory =
   | "Air Bersih"
@@ -32,6 +32,63 @@ const CATEGORY_COLORS: Record<WaterCategory, string> = {
   "Air Bersih": "#20CFFF",
   "Air Agak Kotor": "#CBD5E1",
   "Air Kotor": "#D99A55",
+};
+
+type QaKey = "ringkasan" | "penyebab" | "keamanan" | "solusi";
+
+const QA_OPTIONS: { key: QaKey; label: string }[] = [
+  { key: "ringkasan", label: "Ringkasan" },
+  { key: "penyebab", label: "Penyebab?" },
+  { key: "keamanan", label: "Aman dipakai?" },
+  { key: "solusi", label: "Saran & Solusi" },
+];
+
+const AQUA_AUDIO: Record<WaterCategory, Record<QaKey, number>> = {
+  "Air Bersih": {
+    ringkasan: require("../../assets/audio/bersih_ringkasan.mp3"),
+    penyebab: require("../../assets/audio/bersih_penyebab.mp3"),
+    keamanan: require("../../assets/audio/bersih_keamanan.mp3"),
+    solusi: require("../../assets/audio/bersih_solusi.mp3"),
+  },
+  "Air Agak Kotor": {
+    ringkasan: require("../../assets/audio/agak_kotor_ringkasan.mp3"),
+    penyebab: require("../../assets/audio/agak_kotor_penyebab.mp3"),
+    keamanan: require("../../assets/audio/agak_kotor_keamanan.mp3"),
+    solusi: require("../../assets/audio/agak_kotor_solusi.mp3"),
+  },
+  "Air Kotor": {
+    ringkasan: require("../../assets/audio/kotor_ringkasan.mp3"),
+    penyebab: require("../../assets/audio/kotor_penyebab.mp3"),
+    keamanan: require("../../assets/audio/kotor_keamanan.mp3"),
+    solusi: require("../../assets/audio/kotor_solusi.mp3"),
+  },
+};
+
+const QA_RESPONSES: Record<WaterCategory, Record<Exclude<QaKey, "ringkasan">, string>> = {
+  "Air Bersih": {
+    penyebab:
+      "Air terlihat jernih tanpa suspensi warna atau partikel besar yang tertangkap kamera.",
+    keamanan:
+      "Secara visual tampak bersih, namun kejernihan visual belum menjamin bebas bakteri atau zat kimia terlarut. Untuk air minum, tetap pastikan sudah dimasak atau difilter.",
+    solusi:
+      "Simpan di wadah tertutup yang bersih. Jika ragu untuk konsumsi, lakukan perebusan atau uji TDS/pH sederhana.",
+  },
+  "Air Agak Kotor": {
+    penyebab:
+      "Kekeruhan ringan biasanya disebabkan oleh partikel halus tersuspensi (endapan, busa sabun tipis, atau mineral/lumpur ringan).",
+    keamanan:
+      "Tidak disarankan langsung diminum. Untuk keperluan mencuci atau menyiram masih memungkinkan tergantung sumber airnya.",
+    solusi:
+      "Diamkan air beberapa jam agar partikel mengendap, lalu saring menggunakan kain bersih atau filter karbon/pasir sebelum digunakan.",
+  },
+  "Air Kotor": {
+    penyebab:
+      "Warna pekat atau sangat keruh menandakan tingginya partikel lumpur, bahan organik, atau kontaminan visual lain.",
+    keamanan:
+      "Hindari penggunaan untuk minum, memasak, maupun kontak langsung dengan kulit sensitif sebelum diolah.",
+    solusi:
+      "Lakukan penyaringan bertingkat (koagulasi/tawas + filtrasi pasir-karbon) atau gunakan sumber air lain yang lebih bersih.",
+  },
 };
 
 export default function AquaHologram({
@@ -68,19 +125,52 @@ export default function AquaHologram({
   const [rippleOpacity] = useState(() => new Animated.Value(0.8));
   const [scanY] = useState(() => new Animated.Value(-120));
 
-  const speakAqua = useCallback(async () => {
-    try {
-      await Speech.stop();
+  const [activeQa, setActiveQa] = useState<QaKey>("ringkasan");
+  const [typedState, setTypedState] = useState({ text: "", len: 0 });
+  const hasEnteredRef = useRef(false);
 
-      Speech.speak(message, {
-        language: "id-ID",
-        pitch: 1.12,
-        rate: 0.9,
-      });
+  const activeAudioSource = AQUA_AUDIO[category][activeQa];
+  const player = useAudioPlayer(activeAudioSource);
+  const playerRef = useRef(player);
+  useEffect(() => {
+    playerRef.current = player;
+  }, [player]);
+  const playerStatus = useAudioPlayerStatus(player);
+  const isSpeaking = playerStatus.playing;
+
+  const activeMessage =
+    activeQa === "ringkasan" ? message : QA_RESPONSES[category][activeQa];
+  const displayedText =
+    typedState.text === activeMessage
+      ? activeMessage.slice(0, typedState.len)
+      : "";
+
+  // Efek mengetik (typewriter) untuk respon AQUA
+  useEffect(() => {
+    let index = 0;
+    const timer = setInterval(() => {
+      index += 3;
+      setTypedState({ text: activeMessage, len: index });
+      if (index >= activeMessage.length) {
+        clearInterval(timer);
+      }
+    }, 18);
+
+    return () => clearInterval(timer);
+  }, [activeMessage]);
+
+  const speakAqua = useCallback(() => {
+    try {
+      if (isSpeaking) {
+        player.pause();
+        return;
+      }
+      player.seekTo(0);
+      player.play();
     } catch (error) {
-      console.log("AQUA speech error:", error);
+      console.log("AQUA audio error:", error);
     }
-  }, [message]);
+  }, [isSpeaking, player]);
 
   useEffect(() => {
     characterY.setValue(90);
@@ -111,8 +201,14 @@ export default function AquaHologram({
     ]);
 
     entranceAnimation.start(({ finished }) => {
-      if (finished) {
-        speakAqua();
+      if (finished && !hasEnteredRef.current) {
+        hasEnteredRef.current = true;
+        try {
+          playerRef.current.seekTo(0);
+          playerRef.current.play();
+        } catch (error) {
+          console.log("AQUA auto-play error:", error);
+        }
       }
     });
 
@@ -256,8 +352,6 @@ export default function AquaHologram({
       glowAnimation.stop();
       rippleAnimation.stop();
       scanAnimation.stop();
-
-      Speech.stop();
     };
   }, [
     blink,
@@ -418,17 +512,51 @@ export default function AquaHologram({
             style={{ backgroundColor: `${color}20` }}
           >
             <Ionicons
-              name="volume-high"
+              name={isSpeaking ? "stop-circle-outline" : "volume-high"}
               size={20}
               color={color}
             />
           </TouchableOpacity>
         </View>
 
-        {/* Pesan AQUA */}
+        {/* Pesan AQUA (Typewriter) */}
         <Text className="text-[13px] leading-[21px] text-slate-200">
-          {message}
+          {displayedText}
         </Text>
+
+        {/* Pilihan Tanya Cepat Interaktif */}
+        <View className="mt-4 flex-row flex-wrap gap-2">
+          {QA_OPTIONS.map((opt) => {
+            const isActive = activeQa === opt.key;
+            return (
+              <TouchableOpacity
+                key={opt.key}
+                onPress={() => {
+                  setActiveQa(opt.key);
+                  setTimeout(() => {
+                    try {
+                      playerRef.current.seekTo(0);
+                      playerRef.current.play();
+                    } catch {}
+                  }, 120);
+                }}
+                activeOpacity={0.8}
+                className="rounded-xl border px-3 py-1.5"
+                style={{
+                  borderColor: isActive ? color : "rgba(255,255,255,0.15)",
+                  backgroundColor: isActive ? `${color}22` : "rgba(255,255,255,0.04)",
+                }}
+              >
+                <Text
+                  className="text-xs font-semibold"
+                  style={{ color: isActive ? color : "#CBD5E1" }}
+                >
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
 
         {/* Kategori */}
         <Text className="mt-3 text-[11px] font-semibold text-slate-400">

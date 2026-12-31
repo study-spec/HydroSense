@@ -1,11 +1,12 @@
-
 import "../../global.css";
 
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useFonts } from "expo-font";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function RootLayout() {
+  const insets = useSafeAreaInsets();
   const [fontsLoaded] = useFonts({
     ...Ionicons.font,
   });
@@ -22,8 +23,8 @@ export default function RootLayout() {
         tabBarInactiveTintColor: "#91A4B0",
         tabBarStyle: {
           backgroundColor: "#FFFFFF",
-          height: 65,
-          paddingBottom: 8,
+          height: 60 + insets.bottom,
+          paddingBottom: Math.max(insets.bottom, 8),
           paddingTop: 8,
           borderTopColor: "#E5EDF1",
         },
@@ -46,16 +47,31 @@ export default function RootLayout() {
           ),
         }}
       />
+
       <Tabs.Screen
         name="scanner"
         options={{
           title: "Scanner",
           tabBarIcon: ({ color, size }) => (
-        <Ionicons
-          name="camera-outline"
-          size={size ?? 24}
-          color={typeof color === "string" ? color : "#91A4B0"}
-        />
+            <Ionicons
+              name="camera-outline"
+              size={size ?? 24}
+              color={typeof color === "string" ? color : "#91A4B0"}
+            />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="riwayat"
+        options={{
+          title: "Riwayat",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons
+              name="time-outline"
+              size={size ?? 24}
+              color={typeof color === "string" ? color : "#91A4B0"}
+            />
           ),
         }}
       />
@@ -63,31 +79,16 @@ export default function RootLayout() {
       <Tabs.Screen
         name="analisis"
         options={{
-          title: "Analisis",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons
-              name="analytics-outline"
-              size={size ?? 24}
-              color={typeof color === "string" ? color : "#91A4B0"}
-            />
-          ),
+          tabBarItemStyle: { display: "none" },
         }}
       />
 
       <Tabs.Screen
-        name="explore"
+        name="home"
         options={{
-          title: "Eksplorasi",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons
-              name="compass-outline"
-              size={size ?? 24}
-              color={typeof color === "string" ? color : "#91A4B0"}
-            />
-          ),
+          tabBarItemStyle: { display: "none" },
         }}
       />
     </Tabs>
   );
 }
-
