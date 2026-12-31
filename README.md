@@ -1,56 +1,34 @@
-# Welcome to your Expo app 👋
+# HydroSense
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplikasi mobile Android berbasis **React Native (Expo)** untuk klasifikasi tampilan visual kualitas air secara **100% offline** menggunakan model *Deep Learning* **EfficientNetB0** (TensorFlow Lite).
 
-## Get started
+## Fitur Utama
+- **Water Scanner:** Klasifikasi gambar air dari kamera atau galeri ke dalam 3 kategori (*Air Bersih*, *Air Agak Kotor / Keruh*, dan *Air Kotor*).
+- **100% Offline AI:** Inferensi langsung di perangkat menggunakan `best_efficientnetb0.tflite` (~7,72 MB) via `react-native-fast-tflite`.
+- **Rincian Hasil Analisis:** Menampilkan persentase probabilitas untuk ketiga kategori beserta kesimpulan tertinggi.
+- **Riwayat Analisis:** Menyimpan foto dan hasil scan secara lokal di perangkat.
+- **AQUA Assistant:** Asisten interaktif dengan tanya-jawab cepat dan suara Bahasa Indonesia offline (`expo-audio`).
 
-1. Install dependencies
+## Performa Model (Data Test: 41 Gambar)
+Total dataset: **251 gambar** (`air_bersih`: 83, `air_agak_keruh`: 84, `air_kotor`: 84) | Split 70% Train / 15% Val / 15% Test.
 
-   ```bash
-   npm install
-   ```
+| Model | Test Loss | Test Accuracy | Macro F1-Score |
+| :--- | :---: | :---: | :---: |
+| MobileNetV2 | 0.3327 | 95.12% | 95.15% |
+| ResNet50V2 | 0.2019 | 97.56% | 97.53% |
+| **EfficientNetB0** | **0.1990** | **97.56%** | **97.53%** |
 
-2. Start the app
+## Instalasi APK
+Unduh file `.apk` terbaru pada halaman **Releases**, lalu install langsung di perangkat Android (`arm64-v8a`). Tidak memerlukan koneksi internet maupun server tambahan.
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
+## Build Lokal (Android)
 ```bash
-npm run reset-project
+npm install
+cd android
+set ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk
+gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
 ```
+File APK dihasilkan di `android/app/build/outputs/apk/release/app-release.apk`.
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Catatan
+Hasil klasifikasi hanya berdasarkan **tampilan visual** air dan tidak dapat menggantikan uji laboratorium (pH, TDS, bakteri, maupun kelayakan minum).
